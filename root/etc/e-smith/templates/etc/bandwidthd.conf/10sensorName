@@ -1,0 +1,8 @@
+# Arbitrary sensor name, I recommend the sensors fully qualified domain
+# name
+#sensor_id "sensor1"
+{
+ my $sensorname = "$SystemName.$DomainName";
+ my $sensorid = $bandwidthd{'sensor'} || $sensorname ;
+ $OUT .= "sensor_id \"$sensorid\"\n";
+}

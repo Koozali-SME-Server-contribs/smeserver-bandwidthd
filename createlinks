@@ -1,0 +1,59 @@
+#! /usr/bin/perl -w
+
+use esmith::Build::CreateLinks qw(:all);
+
+####################
+# links to add
+
+# templates to expand
+	templates2events("/etc/e-smith/sql/init/80bandwidthd", qw( conf-bandwidthd bootstrap-console-save  post-upgrade));
+	templates2events("/etc/bandwidthd.conf", qw( conf-bandwidthd bootstrap-console-save  post-upgrade));
+	templates2events("/var/www/bandwidthd/phphtdocs/config.conf", qw( conf-bandwidthd bootstrap-console-save  post-upgrade));
+        templates2events("/etc/httpd/conf/httpd.conf", qw( conf-bandwidthd ));
+
+# services to launch on event
+	safe_symlink("restart", "root/etc/e-smith/events/conf-bandwidthd/services2adjust/bandwidthd");
+	safe_symlink("restart", "root/etc/e-smith/events/conf-bandwidthd/services2adjust/httpd-e-smith");
+        safe_symlink("restart", "root/etc/e-smith/events/conf-bandwidthd/services2adjust/mysql.init");
+	safe_symlink("reload-or-restart", "root/etc/e-smith/events/conf-bandwidthd/services2adjust/php74-php-fpm");
+
+safe_symlink("/etc/e-smith/templates-default/template-begin-php", "root/etc/e-smith/templates/var/www/bandwidthd/phphtdocs/config.conf/template-begin");
+safe_symlink("/etc/e-smith/templates-default/template-end-php", "root/etc/e-smith/templates/var/www/bandwidthd/phphtdocs/config.conf/template-end");
+
+#Server manager link
+#safe_symlink("../../../functions/wrapper", "root/etc/e-smith/web/panels/manager/cgi-bin/bandwidthd");
+panel_link("bandwidthd","manager");
+
+# our event specific for updating with yum without reboot
+$event = "smeserver-bandwidthd-update";
+#add here the path to your templates needed to expand
+#see the /etc/systemd/system-preset/49-koozali.preset should be present for systemd integration on all you yum update event
+
+foreach my $file (qw(
+                /etc/systemd/system-preset/49-koozali.preset
+		/etc/e-smith/sql/init/80bandwidthd
+		/etc/bandwidthd.conf
+		/var/www/bandwidthd/phphtdocs/config.conf
+        	/etc/httpd/conf/httpd.conf
+))
+{
+    templates2events( $file, $event );
+}
+
+#action needed in case we have a systemd unit
+event_link("systemd-default", $event, "10");
+event_link("systemd-reload", $event, "50");
+
+#action specific to this package
+#event_link("conf-timezone", $event, "30");
+#services we need to restart
+safe_symlink("restart", "root/etc/e-smith/events/$event/services2adjust/bandwidthd");
+safe_symlink("restart", "root/etc/e-smith/events/$event/services2adjust/httpd-e-smith");
+safe_symlink("restart", "root/etc/e-smith/events/$event/services2adjust/mysql.init");
+safe_symlink("reload-or-restart", "root/etc/e-smith/events/$event/services2adjust/php74-php-fpm");
+
+
+use esmith::Build::Backup qw(:all);
+backup_includes("smeserver-bandwidthd", qw(
+/var/www/bandwidthd/
+));
